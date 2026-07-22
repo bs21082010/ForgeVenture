@@ -207,6 +207,9 @@ export async function generateGame(request: GameRequest): Promise<GameResult> {
   const dim = request.dimension || "2d";
   const analysis = analyzePrompt(request.prompt);
 
+  const aiResult = await generateGameWithAI(request, analysis, dim);
+  if (aiResult) return aiResult;
+
   return generateGameLocal(request);
 }
 

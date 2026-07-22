@@ -10,7 +10,7 @@ function getClient(): OpenAI | null {
     instance = new OpenAI({
       apiKey: DEEPSEEK_API_KEY,
       baseURL: "https://api.deepseek.com",
-      timeout: 5_000,
+      timeout: 2_000,
       maxRetries: 1,
     });
   }

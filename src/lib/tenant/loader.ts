@@ -25,17 +25,19 @@ export async function loadTenantConfig(slug?: string): Promise<TenantConfig> {
     }
   } catch {}
 
-  try {
-    const fs = await import("fs");
-    const path = await import("path");
-    const configPath = path.join(process.cwd(), "tenants", `${key}.json`);
-    if (fs.existsSync(configPath)) {
-      const raw = fs.readFileSync(configPath, "utf-8");
-      const config: TenantConfig = JSON.parse(raw);
-      tenantCache.set(key, config);
-      return config;
-    }
-  } catch {}
+  if (typeof window === "undefined") {
+    try {
+      const fs = await import("fs");
+      const path = await import("path");
+      const configPath = path.join(process.cwd(), "tenants", `${key}.json`);
+      if (fs.existsSync(configPath)) {
+        const raw = fs.readFileSync(configPath, "utf-8");
+        const config: TenantConfig = JSON.parse(raw);
+        tenantCache.set(key, config);
+        return config;
+      }
+    } catch {}
+  }
 
   const envConfig = getEnvTenantConfig();
   if (envConfig) {

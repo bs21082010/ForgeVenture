@@ -1,5 +1,39 @@
 import { WebsiteRequest, WebsiteResult } from "./types";
 import { findIndustry, INDUSTRIES } from "./website-industries";
+import { aiJsonCompletion, isAnyAI } from "@/lib/ai/ai-client";
+
+async function generateWebsiteWithAI(request: WebsiteRequest): Promise<WebsiteResult | null> {
+  const available = await isAnyAI();
+  if (!available) return null;
+
+  const systemPrompt = `You are an expert web developer. Generate a unique, polished HTML landing page based on the user's description.
+
+Requirements:
+- Single self-contained HTML file with embedded CSS and JavaScript
+- Dark theme with gradient backgrounds, glassmorphism cards, floating animations
+- Modern layout: nav bar, hero section, features/services grid, CTA, footer
+- Responsive design with media queries
+- Smooth animations and hover effects
+- No placeholders, no external dependencies beyond CDN fonts/ icons
+- Real content relevant to the business description — not generic lorem ipsum
+- Color scheme should match the industry: dark bg (#0a0a1a range), accent colors, white/gray text
+
+Return ONLY valid JSON: {"code":"complete HTML document","preview":"<div>inline preview HTML</div>","title":"Business Name","techStack":["HTML5","CSS3","JavaScript"],"deploymentSteps":["Save as index.html","Deploy to any static host"]}`;
+
+  const userPrompt = `Create a landing page for: "${request.prompt}". Framework: ${request.framework || "HTML"}. Make it unique, visually stunning, and ready for production.`;
+
+  try {
+    const result = await aiJsonCompletion<WebsiteResult>(systemPrompt, userPrompt, {
+      temperature: 0.8,
+      maxTokens: 4096,
+    });
+    if (!result.code || !result.title) return null;
+    return result;
+  } catch (err) {
+    console.error("AI website generation failed:", err);
+    return null;
+  }
+}
 
 function generateLandingPage(request: WebsiteRequest): WebsiteResult {
   const p = request.prompt.toLowerCase();
@@ -102,6 +136,12 @@ footer{padding:2rem;text-align:center;color:${c.textMuted};font-size:.85rem;bord
 }
 
 export async function generateWebsite(request: WebsiteRequest): Promise<WebsiteResult> {
+  const aiResult = await generateWebsiteWithAI({
+    ...request,
+    framework: request.framework === "nextjs" ? "html" : request.framework,
+  });
+  if (aiResult) return aiResult;
+
   if (request.framework === "nextjs") {
     return generateLandingPage({ ...request, framework: "html" });
   }

@@ -1,4 +1,5 @@
 import { findAppTemplate } from "./app-templates";
+import { aiJsonCompletion, isAnyAI } from "@/lib/ai/ai-client";
 
 export interface AppRequest {
   prompt: string;
@@ -11,6 +12,46 @@ export interface AppResult {
   title: string;
   techStack: string[];
   buildSteps: string[];
+}
+
+async function generateAppWithAI(request: AppRequest): Promise<AppResult | null> {
+  const available = await isAnyAI();
+  if (!available) return null;
+
+  const platform = request.platform === "react-native" ? "React Native CLI" : "Expo";
+  const systemPrompt = `You are an expert React Native developer. Generate a complete, polished ${platform} app based on the user's description.
+
+Requirements:
+- Generate the main App.tsx file with full implementation (imports, styles, logic)
+- Include 2-4 screens with navigation (React Navigation or simple state-based)
+- Use StyleSheet for all styling with a clean, modern design system
+- Include real functionality — not just UI, but working interactions
+- Handle edge cases (empty states, errors, loading)
+- Theme: dark background (#0a0a1a), accent colors, clean typography
+- No placeholders, no TODOs
+
+Return ONLY valid JSON: {"code":"full App.tsx source","screens":["Screen1","Screen2",...],"title":"App Name","techStack":["React Native","Expo","..."]}`;
+
+  const userPrompt = `Create a ${platform} app based on: "${request.prompt}". Make it unique, polished, and fully functional.`;
+
+  try {
+    const result = await aiJsonCompletion<AppResult>(systemPrompt, userPrompt, {
+      temperature: 0.8,
+      maxTokens: 4096,
+    });
+    if (!result.code || !result.title) return null;
+    return {
+      ...result,
+      buildSteps: [
+        `npx create-expo-app ${result.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        "cd " + result.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        "npx expo start",
+      ],
+    };
+  } catch (err) {
+    console.error("AI app generation failed:", err);
+    return null;
+  }
 }
 
 function generateAppLocal(request: AppRequest): AppResult {
@@ -46,5 +87,7 @@ function generateAppLocal(request: AppRequest): AppResult {
 }
 
 export async function generateApp(request: AppRequest): Promise<AppResult> {
+  const aiResult = await generateAppWithAI(request);
+  if (aiResult) return aiResult;
   return generateAppLocal(request);
 }

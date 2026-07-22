@@ -5,11 +5,15 @@ import { chatCompletion, getModel, isApiKeySet, checkOllama } from "./openai-cli
 export type AIProvider = "deepseek" | "gemini" | "openai" | "ollama";
 
 export async function getAvailableProvider(): Promise<AIProvider | null> {
-  if (isDeepSeekSet() && (await validateDeepSeek())) return "deepseek";
+  if (isDeepSeekSet() && isDeepSeekUsable() === true) return "deepseek";
+  if (isDeepSeekSet() && isDeepSeekUsable() === null) {
+    validateDeepSeek().then(v => { if (!v) invalidateDeepSeek(); }).catch(() => invalidateDeepSeek());
+  }
   if (isGeminiSet()) return "gemini";
   if (isApiKeySet()) return "openai";
   const hasOllama = await checkOllama();
   if (hasOllama) return "ollama";
+  if (isDeepSeekSet() && isDeepSeekUsable() === true) return "deepseek";
   return null;
 }
 
@@ -22,17 +26,15 @@ export async function aiChat(
   userPrompt: string,
   options?: { temperature?: number; maxTokens?: number }
 ): Promise<string> {
-  const dsUsable = isDeepSeekUsable();
-  if (dsUsable === null) {
-    const valid = await validateDeepSeek();
-    if (!valid) invalidateDeepSeek();
+  if (isDeepSeekUsable() === null && isDeepSeekSet()) {
+    validateDeepSeek().then(v => { if (!v) invalidateDeepSeek(); }).catch(() => invalidateDeepSeek());
   }
 
-  if (isDeepSeekSet() && isDeepSeekUsable()) {
+  if (isDeepSeekUsable() === true) {
     try {
       return await deepSeekChat(userPrompt, systemPrompt);
     } catch (err) {
-      console.error("DeepSeek failed, trying Gemini:", err);
+      console.error("DeepSeek failed, trying next provider:", err);
       invalidateDeepSeek();
     }
   }
@@ -41,16 +43,24 @@ export async function aiChat(
     try {
       return await geminiGenerate(userPrompt, systemPrompt);
     } catch (err) {
-      console.error("Gemini failed, trying OpenAI/Ollama:", err);
+      console.error("Gemini failed, trying next provider:", err);
     }
   }
 
-  const hasOpenAI = isApiKeySet() || (await checkOllama());
-  if (hasOpenAI) {
+  if (isApiKeySet()) {
     try {
       return await chatCompletion(getModel(), systemPrompt, userPrompt, options);
     } catch (err) {
-      console.error("OpenAI/Ollama failed:", err);
+      console.error("OpenAI failed:", err);
+    }
+  }
+
+  const hasOllama = await checkOllama();
+  if (hasOllama) {
+    try {
+      return await chatCompletion(getModel(), systemPrompt, userPrompt, options);
+    } catch (err) {
+      console.error("Ollama failed:", err);
     }
   }
 

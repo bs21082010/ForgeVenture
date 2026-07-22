@@ -16,7 +16,7 @@ function getClient(): OpenAI {
       instance = new OpenAI({
         apiKey: "ollama",
         baseURL: (process.env.OLLAMA_URL || "http://localhost:11434") + "/v1",
-        timeout: 120_000,
+        timeout: 300_000,
         maxRetries: 1,
       });
     }
