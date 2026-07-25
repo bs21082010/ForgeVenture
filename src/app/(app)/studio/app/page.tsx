@@ -7,6 +7,8 @@ import { SmartphoneIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import StudioGuide from "@/components/studio/studio-guide";
+import { ComponentPicker, componentsToPrompt } from "@/components/studio/component-picker";
+import { LiveTest } from "@/components/studio/live-test";
 
 const STEPS = [
   { number: 1, title: "Describe your app", description: "Tell the AI what your app does — features, screens, target audience." },
@@ -16,19 +18,22 @@ const STEPS = [
 
 export default function AppBuilderPage() {
   const [prompt, setPrompt] = useState("");
+  const [selectedComponents, setSelectedComponents] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ code: string; screens: string[]; title: string; techStack: string[]; buildSteps: string[] } | null>(null);
+  const [result, setResult] = useState<{ code: string; screens: string[]; title: string; techStack: string[]; buildSteps: string[]; preview: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [tab, setTab] = useState<"preview" | "code">("preview");
 
   const generate = async () => {
     if (!prompt.trim()) return;
     setLoading(true);
     setResult(null);
+    const enhancedPrompt = prompt + (selectedComponents.length ? `\n\n${componentsToPrompt(selectedComponents)}` : "");
     try {
       const res = await fetch("/api/builders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "app", prompt, platform: "expo" }),
+        body: JSON.stringify({ type: "app", prompt: enhancedPrompt, platform: "expo" }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -61,20 +66,31 @@ export default function AppBuilderPage() {
       <StudioGuide steps={STEPS} color="#22c55e" />
 
       <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-        <Card animated>
-          <CardContent className="p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-gray-100">Describe Your App</h2>
-            <textarea
-              className="w-full min-h-[80px] p-3 rounded-lg border border-gray-300 bg-white text-black text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Describe your app..."
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-            />
-            <Button onClick={generate} disabled={loading || !prompt.trim()} className="w-full">
-              {loading ? "Generating..." : "Generate App Code"}
-            </Button>
-          </CardContent>
-        </Card>
+          <Card animated>
+            <CardContent className="p-5 space-y-4">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h2 className="text-sm font-semibold text-gray-100">Pick Components</h2>
+                  {selectedComponents.length > 0 && (
+                    <Badge variant="info">{selectedComponents.length} selected</Badge>
+                  )}
+                </div>
+                <ComponentPicker selected={selectedComponents} onChange={setSelectedComponents} />
+              </div>
+              <div className="border-t border-white/10 pt-4">
+                <h2 className="text-sm font-semibold text-gray-100 mb-2">Describe Your App</h2>
+                <textarea
+                  className="w-full min-h-[80px] p-3 rounded-lg border border-gray-300 bg-white text-black text-sm placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Describe your app..."
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                />
+                <Button onClick={generate} disabled={loading || !prompt.trim()} className="w-full">
+                  {loading ? "Generating..." : "Generate App Code"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
       </motion.div>
 
       {result && (
@@ -89,16 +105,27 @@ export default function AppBuilderPage() {
               </div>
               <div className="flex gap-2 mt-1 flex-wrap">
                 {result.screens.map((s) => <Badge key={s} variant="success">{s}</Badge>)}
+                <div className="flex gap-2 mt-2 w-full">
+                  <Button size="sm" variant={tab === "preview" ? "default" : "outline"} onClick={() => setTab("preview")}>Phone Preview</Button>
+                  <Button size="sm" variant={tab === "code" ? "default" : "outline"} onClick={() => setTab("code")}>Code</Button>
+                </div>
               </div>
             </CardHeader>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="text-sm">App.tsx</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-sm">{tab === "preview" ? "Phone Preview" : "App.tsx"}</CardTitle></CardHeader>
             <CardContent>
-              <pre className="bg-black/60 text-green-400 p-4 rounded-lg overflow-x-auto text-xs max-h-[500px] overflow-y-auto"><code>{result.code}</code></pre>
+              {tab === "preview" ? (
+                <div className="rounded-lg overflow-hidden border border-white/10 bg-black/30 min-h-[400px] flex items-center justify-center p-4"
+                  dangerouslySetInnerHTML={{ __html: result.preview }} />
+              ) : (
+                <pre className="bg-black/60 text-green-400 p-4 rounded-lg overflow-x-auto text-xs max-h-[500px] overflow-y-auto"><code>{result.code}</code></pre>
+              )}
             </CardContent>
           </Card>
+
+          <LiveTest appName={result.title} slug={result.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')} />
 
           <Card>
             <CardHeader><CardTitle className="text-sm">Build Steps</CardTitle></CardHeader>

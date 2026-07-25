@@ -1,11 +1,8 @@
 import { WebsiteRequest, WebsiteResult } from "./types";
 import { findIndustry, INDUSTRIES } from "./website-industries";
-import { aiJsonCompletion, isAnyAI } from "@/lib/ai/ai-client";
+import { callOpenCodeAI } from "@/lib/opencode-bridge";
 
 async function generateWebsiteWithAI(request: WebsiteRequest): Promise<WebsiteResult | null> {
-  const available = await isAnyAI();
-  if (!available) return null;
-
   const systemPrompt = `You are an expert web developer. Generate a unique, polished HTML landing page based on the user's description.
 
 Requirements:
@@ -20,13 +17,13 @@ Requirements:
 
 Return ONLY valid JSON: {"code":"complete HTML document","preview":"<div>inline preview HTML</div>","title":"Business Name","techStack":["HTML5","CSS3","JavaScript"],"deploymentSteps":["Save as index.html","Deploy to any static host"]}`;
 
-  const userPrompt = `Create a landing page for: "${request.prompt}". Framework: ${request.framework || "HTML"}. Make it unique, visually stunning, and ready for production.`;
+  const userPrompt = `Create a landing page for: "${request.prompt}". Framework: ${request.framework || "HTML"}. Make it unique, visually stunning, and ready for production. Return ONLY valid JSON.`;
 
   try {
-    const result = await aiJsonCompletion<WebsiteResult>(systemPrompt, userPrompt, {
-      temperature: 0.8,
-      maxTokens: 4096,
-    });
+    const text = await callOpenCodeAI(systemPrompt, userPrompt, 4096);
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return null;
+    const result = JSON.parse(jsonMatch[0]) as WebsiteResult;
     if (!result.code || !result.title) return null;
     return result;
   } catch (err) {

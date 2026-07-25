@@ -47,53 +47,91 @@ async function main() {
       ownerId: demoUser.id,
       sections: {
         create: [
-          { type: "EXECUTIVE_SUMMARY", title: "Executive Summary", content: JSON.stringify({ text: "TechStart aims to democratize AI for small businesses in India. Our platform provides no-code automation tools for customer service, inventory, and marketing." }), order: 0 },
-          { type: "MARKET_ANALYSIS", title: "Market Analysis", content: JSON.stringify({ text: "India's SME sector contributes 30% of GDP. 63M+ SMEs with <47% digital adoption. Addressable market: $4.2B by 2027." }), order: 1 },
-          { type: "FINANCIAL_PROJECTIONS", title: "Financial Projections", content: JSON.stringify({ text: "Year 1: $500K ARR, 200 customers. Year 3: $5M ARR, 2000 customers. Breakeven at month 18." }), order: 2 },
+          { type: "EXECUTIVE_SUMMARY", title: "Executive Summary", content: JSON.stringify({ text: "TechStart aims to democratize AI for small businesses in India." }), order: 0 },
+          { type: "MARKET_ANALYSIS", title: "Market Analysis", content: JSON.stringify({ text: "India SME sector: $4.2B addressable market by 2027." }), order: 1 },
         ],
       },
       assumptions: {
         create: [
           { category: "REVENUE", name: "Monthly Subscription Price", value: 49, unit: "USD", isDynamic: true },
-          { category: "REVENUE", name: "Monthly Customer Growth Rate", value: 15, unit: "%", isDynamic: true },
           { category: "COSTS", name: "Cloud Infrastructure Monthly", value: 8000, unit: "USD" },
-          { category: "COSTS", name: "Team Size (Year 1)", value: 8, unit: "people" },
-          { category: "MARKET", name: "Total Addressable Market", value: 4200, unit: "million USD" },
         ],
       },
     },
   });
   console.log("Created plan: TechStart AI Platform");
 
-  await prisma.plan.upsert({
-    where: { id: "plan_demo_2" },
+  await prisma.siteContent.upsert({
+    where: { id: 1 },
     update: {},
     create: {
-      id: "plan_demo_2",
-      title: "GreenLeaf Organic Foods",
-      description: "Organic food delivery startup in the UAE market",
-      industry: "Food & Beverage",
-      region: "AE",
-      status: "DRAFT",
-      ownerId: demoUser.id,
-      sections: {
-        create: [
-          { type: "EXECUTIVE_SUMMARY", title: "Executive Summary", content: JSON.stringify({ text: "GreenLeaf delivers organic, sustainably sourced food to health-conscious consumers in the UAE. Farm-to-table in 24 hours." }), order: 0 },
-          { type: "MARKET_ANALYSIS", title: "Market Analysis", content: JSON.stringify({ text: "UAE organic food market: $380M, growing 12% annually. Premium segment with 45% margins." }), order: 1 },
-        ],
-      },
-      assumptions: {
-        create: [
-          { category: "REVENUE", name: "Average Order Value", value: 85, unit: "AED" },
-          { category: "REVENUE", name: "Daily Orders (Month 1)", value: 50, unit: "orders" },
-          { category: "COSTS", name: "Delivery Fleet Monthly", value: 12000, unit: "AED" },
-        ],
-      },
+      id: 1,
+      data: JSON.stringify({
+        hero: {
+          badge: "Innovation · Security · Education",
+          titleLead: "We shape ",
+          titleHighlight: "innovative ideas",
+          titleTrail: " into existence.",
+          lead: "The Innovation Tech Council is a collective of builders turning bold concepts into real, production-grade software — from endpoint security to education tooling.",
+          primaryBtn: "Explore Projects",
+          secondaryBtn: "Join the Council",
+        },
+        about: {
+          eyebrow: "Who we are",
+          title: "A council for builders, not bystanders",
+          body1: "Innovation Tech Council is where ideas meet execution.",
+          body2: "We believe the best products come from small, focused teams.",
+        },
+        settings: {
+          siteName: "Innovation Tech Council",
+          logoText: "Innovation Tech Council",
+          tagline: "Shaping innovative ideas into existence.",
+          footerText: "Shaping innovative ideas into existence.",
+          accent: "#ff6b00",
+        },
+      }),
     },
   });
-  console.log("Created plan: GreenLeaf Organic Foods");
 
-  console.log("\nDatabase seeded successfully!");
+  const projects = [
+    { slug: "edr", icon: "🛡️", title: "EDR — Endpoint Detection & Response", description: "Next-generation endpoint protection that detects, investigates, and neutralizes threats in real time.", category: "security", tags: JSON.stringify(["Security", "Threat Intel", "Real-time"]), link: "/projects/edr", works: JSON.stringify([{ name: "Guide", done: true }, { name: "Made", done: true }, { name: "Frontend", done: true }, { name: "Backend", done: true }, { name: "Testing", done: true }]), order: 0 },
+    { slug: "firewall", icon: "🔥", title: "Firewall", description: "A smart, rule-driven firewall that guards your network perimeter with adaptive filtering and deep inspection.", category: "security", tags: JSON.stringify(["Security", "Network", "Filtering"]), link: "/projects/firewall", works: JSON.stringify([{ name: "Guide", done: true }, { name: "Made", done: true }, { name: "Frontend", done: true }, { name: "Backend", done: true }, { name: "Testing", done: false }]), order: 1 },
+    { slug: "teacher-assistant", icon: "🧑‍🏫", title: "Teacher Assistance Tool", description: "An AI-powered assistant that helps educators plan lessons, grade faster, and support every student.", category: "education", tags: JSON.stringify(["Education", "AI", "Productivity"]), link: "/projects/teacher-assistant", works: JSON.stringify([{ name: "Guide", done: true }, { name: "Made", done: true }, { name: "Frontend", done: true }, { name: "Backend", done: false }, { name: "Testing", done: false }]), order: 2 },
+    { slug: "ai-threat-hunter", icon: "🤖", title: "AI Threat Hunter", description: "An autonomous agent that correlates signals across endpoints to surface attacks humans would miss.", category: "security", tags: JSON.stringify(["Security", "AI", "Coming Soon"]), link: null, works: JSON.stringify([]), isUpcoming: true, status: "In Development", order: 3 },
+    { slug: "iot-shield", icon: "📡", title: "IoT Shield", description: "Lightweight protection for smart devices and campus sensor networks.", category: "security", tags: JSON.stringify(["Security", "IoT", "Coming Soon"]), link: null, works: JSON.stringify([]), isUpcoming: true, status: "In Development", order: 4 },
+    { slug: "learning-analytics", icon: "📚", title: "Learning Analytics Suite", description: "Turn classroom data into insights that help educators act early for at-risk students.", category: "education", tags: JSON.stringify(["Education", "Analytics", "Coming Soon"]), link: null, works: JSON.stringify([]), isUpcoming: true, status: "Planning", order: 5 },
+  ];
+  for (const p of projects) {
+    await prisma.project.upsert({ where: { slug: p.slug }, update: {}, create: p });
+  }
+
+  const members = [
+    { name: "Amin", role: "Council Lead", bio: "Drives the council's vision and shipping cadence.", avatar: "🧑‍💼", order: 0 },
+    { name: "Sara", role: "Security Engineer", bio: "Builds the EDR and firewall cores.", avatar: "👩‍💻", order: 1 },
+    { name: "Leo", role: "Education Lead", bio: "Owns the Teacher Assistance Tool.", avatar: "🧑‍🏫", order: 2 },
+  ];
+  for (const m of members) {
+    await prisma.teamMember.create({ data: m });
+  }
+
+  const news = [
+    { icon: "🚀", title: "EDR v2 Released", date: "2026-07-01", body: "Faster detection engine and a rebuilt cloud console are now live.", order: 0 },
+    { icon: "🤝", title: "Monthly Council Meetup", date: "2026-06-15", body: "We demoed three new prototypes and welcomed two new members.", order: 1 },
+  ];
+  for (const n of news) {
+    await prisma.newsItem.create({ data: n });
+  }
+
+  const resources = [
+    { icon: "📘", title: "EDR Deployment Guide", description: "Step-by-step setup and best practices for rolling out EDR.", type: "Guide", order: 0 },
+    { icon: "📄", title: "Firewall Architecture Whitepaper", description: "How our adaptive filtering engine works under the hood.", type: "Whitepaper", order: 1 },
+    { icon: "🎥", title: "Teacher Assistant Webinar", description: "Recording of our live walkthrough for educators.", type: "Video", order: 2 },
+  ];
+  for (const r of resources) {
+    await prisma.resource.create({ data: r });
+  }
+
+  console.log("\nDatabase seeded successfully with ITC data!");
   console.log("Login: demo@ventureforge.io / demo1234");
 }
 

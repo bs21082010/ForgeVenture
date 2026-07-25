@@ -1,31 +1,29 @@
 import type { Metadata } from "next";
-import { Share_Tech_Mono, Orbitron } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const shareTechMono = Share_Tech_Mono({
-  weight: "400",
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-share-tech-mono",
+  variable: "--font-inter",
 });
 
-const orbitron = Orbitron({
-  weight: ["400", "500", "600", "700", "800", "900"],
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-orbitron",
+  variable: "--font-space-grotesk",
 });
 
 export const metadata: Metadata = {
-  title: "VentureForge - AI Business Planning Platform",
-  description: "The gold standard platform for entrepreneurs, incubators, and institutions. Blending creativity, compliance, and integration in one place.",
+  title: "Innovation Tech Council",
+  description: "Shaping innovative ideas into existence — a collective of builders turning bold concepts into real, production-grade software.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${shareTechMono.variable} ${orbitron.variable}`}>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body className="min-h-screen bg-[var(--background,#000000)] antialiased">{children}</body>
+      <body className="min-h-screen bg-[#0a0a0a] text-white antialiased" style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}>{children}</body>
     </html>
   );
 }

@@ -1,4 +1,4 @@
-import { aiChat, aiJsonCompletion, isAnyAI } from "@/lib/ai/ai-client";
+import { callOpenCodeAI } from "@/lib/opencode-bridge";
 
 export interface GameRequest {
   prompt: string;
@@ -41,16 +41,13 @@ Colors: primary=${analysis.colors.primary}, secondary=${analysis.colors.secondar
 Mechanics: ${analysis.mechanics?.join(", ") || "various"}
 Character: ${analysis.characterName || "Player"}
 
-The game SHOULD reflect these specific details from the prompt. Make it unique, not a generic template.`;
-
-  const available = await isAnyAI();
-  if (!available) return null;
+The game SHOULD reflect these specific details from the prompt. Make it unique, not a generic template. Return ONLY valid JSON.`;
 
   try {
-    const result = await aiJsonCompletion<GameResult>(systemPrompt, userPrompt, {
-      temperature: 0.8,
-      maxTokens: 8192,
-    });
+    const text = await callOpenCodeAI(systemPrompt, userPrompt, 8192);
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) return null;
+    const result = JSON.parse(jsonMatch[0]) as GameResult;
     if (!result.html || !result.title) return null;
     result.techStack = result.techStack || ["HTML5", "CSS3", "JavaScript", dim === "3d" ? "WebGL" : "Canvas 2D"];
     return result;

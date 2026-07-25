@@ -149,3 +149,76 @@ model FinancialModel {
 
   @@index([userId])
 }
+
+model SiteContent {
+  id        Int      @id @default(1)
+  data      String
+  updatedAt DateTime @default(now())
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  icon        String   @default("📦")
+  title       String
+  description String
+  category    String   @default("other")
+  tags        String   @default("[]")
+  link        String?
+  works       String   @default("[]")
+  isUpcoming  Boolean  @default(false)
+  status      String?
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model TeamMember {
+  id      String @id @default(cuid())
+  name    String
+  role    String
+  bio     String?
+  avatar  String @default("👤")
+  order   Int    @default(0)
+}
+
+model NewsItem {
+  id        String   @id @default(cuid())
+  icon      String   @default("📰")
+  title     String
+  date      String?
+  body      String
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Resource {
+  id          String @id @default(cuid())
+  icon        String @default("📄")
+  title       String
+  description String
+  type        String @default("Guide")
+  link        String?
+  order       Int    @default(0)
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  subject   String?
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model JoinRequest {
+  id           String   @id @default(cuid())
+  role         String
+  name         String
+  schoolNumber String?
+  house        String?
+  class        String?
+  section      String?
+  whyJoin      String?
+  createdAt    DateTime @default(now())
+}

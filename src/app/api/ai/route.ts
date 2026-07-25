@@ -12,9 +12,10 @@ import {
   advanceWorkflow,
   generateAISectionDraft,
 } from "@/lib/ai/workflow";
-import { getModel, chatCompletion, isApiKeySet, checkOllama } from "@/lib/ai/openai-client";
-import { isGeminiSet, geminiChat } from "@/lib/ai/gemini-client";
-import { isDeepSeekSet, isDeepSeekUsable, validateDeepSeek, invalidateDeepSeek, deepSeekChat } from "@/lib/ai/deepseek-client";
+import { callOpenCodeAI } from "@/lib/opencode-bridge";
+import { isApiKeySet, checkOllama } from "@/lib/ai/openai-client";
+import { isGeminiSet } from "@/lib/ai/gemini-client";
+import { isDeepSeekSet } from "@/lib/ai/deepseek-client";
 import type {
   CreativityRequest,
   ForesightRequest,
@@ -80,21 +81,15 @@ export async function POST(request: NextRequest) {
       const msg = body.message || "";
       const ctx = body.businessContext || "your business";
 
-      const hasAI = isDeepSeekSet() || isGeminiSet() || isApiKeySet() || await checkOllama();
-      if (hasAI) {
-        try {
-          let response: string;
-          if (isDeepSeekSet() && isDeepSeekUsable()) {
-            response = await deepSeekChat(msg, CHAT_SYSTEM_PROMPT.replace(/your business/g, ctx));
-          } else if (isGeminiSet()) {
-            response = await geminiChat(msg, CHAT_SYSTEM_PROMPT.replace(/your business/g, ctx));
-          } else {
-            response = await chatCompletion(getModel(), CHAT_SYSTEM_PROMPT.replace(/your business/g, ctx), msg);
-          }
-          if (response) return NextResponse.json({ response });
-        } catch (err) {
-          console.error("Chat AI failed, using template fallback:", err);
-        }
+      try {
+        const response = await callOpenCodeAI(
+          CHAT_SYSTEM_PROMPT.replace(/your business/g, ctx),
+          msg,
+          1024
+        );
+        return NextResponse.json({ response });
+      } catch (err) {
+        console.error("Chat AI failed, using template fallback:", err);
       }
 
       const words = msg.toLowerCase().split(/\s+/).filter((w: string) => w.length > 3);
