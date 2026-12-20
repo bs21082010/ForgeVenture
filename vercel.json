@@ -1,10 +1,11 @@
 {
   "installCommand": "npm install",
-  "buildCommand": "npx prisma generate --schema=prisma/schema.prod.prisma && npx prisma db push --schema=prisma/schema.prod.prisma --skip-generate --accept-data-loss && npx next build",
+  "buildCommand": "npx prisma generate --schema=prisma/schema.prod.prisma && npx next build",
   "outputDirectory": ".next",
   "framework": "nextjs",
   "git": {
     "deploymentEnabled": {
+      "master": true,
       "main": true
     }
   },
